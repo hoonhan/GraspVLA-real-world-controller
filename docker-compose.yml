@@ -7,6 +7,12 @@ services:
     stdin_open: true # docker run -i
     tty: true # docker run -t
     command: roscore
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'source /opt/ros/noetic/setup.bash && rostopic list'"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
   franka_controller:
     image: franka_ros:latest
@@ -16,10 +22,11 @@ services:
     stdin_open: true # docker run -i
     tty: true # docker run -t
     environment:
-      - ROBOT_IP=${ROBOT_IP}
+      - ROBOT_IP=172.16.0.2
     depends_on:
-      - roscore
-    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && roslaunch --wait serl_franka_controllers impedance.launch robot_ip:=$ROBOT_IP load_gripper:=true'
+      roscore:
+        condition: service_healthy
+    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && roslaunch --wait serl_franka_controllers impedance.launch robot_ip:=$$ROBOT_IP load_gripper:=true'
 
   franka_controller_joint:
     image: franka_ros:latest
@@ -29,10 +36,11 @@ services:
     stdin_open: true # docker run -i
     tty: true # docker run -t
     environment:
-      - ROBOT_IP=${ROBOT_IP}
+      - ROBOT_IP=172.16.0.2
     depends_on:
-      - roscore
-    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && rosparam set /target_joint_positions "[0.2091,0.1426,0.1644,-2.1438,0.0111,2.2028,0.3657]" && roslaunch --wait serl_franka_controllers joint.launch robot_ip:=$ROBOT_IP load_gripper:=true'
+      roscore:
+        condition: service_healthy
+    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && rosparam set /target_joint_positions "[0.2091,0.1426,0.1644,-2.1438,0.0111,2.2028,0.3657]" && roslaunch --wait serl_franka_controllers joint.launch robot_ip:=172.16.0.2 load_gripper:=true'
 
   rviz:
     image: franka_ros:latest
@@ -48,7 +56,8 @@ services:
     stdin_open: true # docker run -i
     tty: true # docker run -t
     depends_on:
-      - roscore
+      roscore:
+        condition: service_healthy
     command: /bin/bash -c '. /catkin_ws/devel/setup.bash && rviz -d /catkin_ws/src/vla-franka/res/rviz_config.rviz'
 
   main:
@@ -70,12 +79,15 @@ services:
     stdin_open: true # docker run -i
     tty: true # docker run -t
     depends_on:
-      - roscore
-      - franka_controller
-      - rviz
+      roscore:
+        condition: service_healthy
+      franka_controller:
+        condition: service_started
+      rviz:
+        condition: service_started
     working_dir: /catkin_ws/src/vla-franka
     # TODO: this doesn't work with '--help' as argument
-    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && python3 main.py --front-camera $FRONT_CAMERA_SERIAL_NUMBER --side-camera $SIDE_CAMERA_SERIAL_NUMBER --server-ip $SERVER_IP --server-port $SERVER_PORT --extented_finger --controller $MODE'
+    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && python3 main.py --front-camera $FRONT_CAMERA_SERIAL_NUMBER --side-camera $SIDE_CAMERA_SERIAL_NUMBER --server-ip $SERVER_IP --server-port $SERVER_PORT --controller $MODE'
  
   validate_server:
     image: franka_ros:latest
@@ -104,9 +116,15 @@ services:
     environment:
       - FRONT_CAMERA_SERIAL_NUMBER=${FRONT_CAMERA_SERIAL_NUMBER}
       - SIDE_CAMERA_SERIAL_NUMBER=${SIDE_CAMERA_SERIAL_NUMBER}
+      - ROBOT_IP=172.16.0.2
     depends_on:
-      - roscore
-      - franka_controller_joint
-      - rviz
+      roscore:
+        condition: service_healthy
+      franka_controller_joint:
+        condition: service_started
+      rviz:
+        condition: service_started
     working_dir: /catkin_ws/src/vla-franka
     command: /bin/bash -c '. /catkin_ws/devel/setup.bash && python3 calibrate_camera.py --front-camera $FRONT_CAMERA_SERIAL_NUMBER --side-camera $SIDE_CAMERA_SERIAL_NUMBER'
+
+
