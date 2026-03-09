@@ -6,3 +6,4 @@ transforms3d
 opencv-python
 debugpy
 pynput
+flask

@@ -76,6 +76,31 @@ services:
     working_dir: /catkin_ws/src/vla-franka
     # TODO: this doesn't work with '--help' as argument
     command: /bin/bash -c '. /catkin_ws/devel/setup.bash && python3 main.py --front-camera $FRONT_CAMERA_SERIAL_NUMBER --side-camera $SIDE_CAMERA_SERIAL_NUMBER --server-ip $SERVER_IP --server-port $SERVER_PORT --extented_finger --controller $MODE'
+
+  dashboard:
+    image: franka_ros:latest
+    build: .
+    environment:
+      - FRONT_CAMERA_SERIAL_NUMBER=${FRONT_CAMERA_SERIAL_NUMBER}
+      - SIDE_CAMERA_SERIAL_NUMBER=${SIDE_CAMERA_SERIAL_NUMBER}
+      - SERVER_IP=${SERVER_IP}
+      - SERVER_PORT=${SERVER_PORT}
+      - ROBOT_IP=${ROBOT_IP}
+      - DISPLAY=${DISPLAY}
+      - MODE=${MODE}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - .:/catkin_ws/src/vla-franka
+    network_mode: host
+    privileged: true
+    stdin_open: true # docker run -i
+    tty: true # docker run -t
+    depends_on:
+      - roscore
+      - franka_controller
+      - rviz
+    working_dir: /catkin_ws/src/vla-franka
+    command: /bin/bash -c '. /catkin_ws/devel/setup.bash && python3 main.py --front-camera $FRONT_CAMERA_SERIAL_NUMBER --side-camera $SIDE_CAMERA_SERIAL_NUMBER --server-ip $SERVER_IP --server-port $SERVER_PORT --extented_finger --controller $MODE --dashboard --dashboard-host 0.0.0.0 --dashboard-port 8080'
  
   validate_server:
     image: franka_ros:latest

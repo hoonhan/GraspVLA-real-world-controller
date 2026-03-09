@@ -97,6 +97,24 @@ docker compose run --rm main
 
 * Controller precision decreases near workspace edges, which may reduce success rates. Therefore, begin testing with objects positioned near the center of the workspace.
 
+## Browser Dashboard (Demo UI)
+For a demo-friendly browser UI with command input/history, two live camera streams, and FR3 live kinematics view:
+
+```bash
+xhost +
+source demo.env
+docker compose run --rm dashboard
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
+
+Dashboard features:
+- Input object name (auto-converted to `pick up {object_name}`)
+- Command history persisted in `dashboard_history.db` across restarts
+- Per-row delete for history
+- Running row shows live grasp attempt count
+- Grasp success criterion: object is considered successfully grasped only when gripper remains closed with sufficient width after lifting above a z-threshold
+
 ### Terminal Output
 - `observation sent...` - Observation sent to server
 
